@@ -1,0 +1,2029 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Posits, Bit by Bit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<!--
+  Design plan
+  Layout: a single long page with a sticky header that holds section navigation
+  and the shared posit configuration (n, es). Sections stack in reading order;
+  each pairs one primary visual with a compact control row and a short caption.
+  Content column max 1080px, prose max 66ch.
+  Type scale (rem): 0.75 caption / 0.875 small / 1 body / 1.25 h3 / 1.625 h2 / 2.5 h1.
+  Faces: IBM Plex Sans for text and headings, IBM Plex Mono for bits and numbers.
+  Field colors follow the paper (sign red, regime amber, terminator brown,
+  exponent blue, fraction ink). Each is used as text on the page and card
+  surfaces, so each pair is held to WCAG AA (4.5:1) in both themes; the bit
+  fields also carry a distinct underline style and a text label.
+  Measured contrast, lowest of surface / page / tinted bit cell:
+  light sign 4.85, regime 4.85, terminator 6.57, exponent 5.21, fraction 8.81;
+  dark sign 6.58, regime 7.68, terminator 7.09, exponent 7.10, fraction 9.36.
+-->
+<style>
+  :root {
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-2: #e9edf3;
+    --line: #cfd6e0;
+    --ink: #121722;
+    --ink-2: #4a5263;
+    --ink-3: #6b7385;
+    --accent: #1f5fbf;
+    --accent-ink: #ffffff;
+    --focus: #1f5fbf;
+
+    --f-sign: #c0302b;
+    --f-regime: #9a5a00;
+    --f-term: #6b4a2c;
+    --f-exp: #1f5fbf;
+    --f-frac: #3a4150;
+    --f-sign-bg: #fbe9e8;
+    --f-regime-bg: #fbf0dc;
+    --f-term-bg: #f1e8df;
+    --f-exp-bg: #e5eefb;
+    --f-frac-bg: #eceef2;
+
+    --o-exact: #1d2230;
+    --o-rounded: #d55181;
+    --o-overflow: #e34948;
+    --o-underflow: #2a78d6;
+    --o-nan: #eda100;
+    --o-sat-over: #f2a3a2;
+    --o-sat-under: #9ec5f4;
+
+    --s-posit: #d55181;
+    --s-float: #1baf7a;
+    --s-logistic: #2a78d6;
+
+    --font-text: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 24px;
+    --sp-6: 32px;
+    --sp-7: 48px;
+    --sp-8: 72px;
+    --radius: 6px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f131a;
+      --surface: #171c25;
+      --surface-2: #212836;
+      --line: #313a4a;
+      --ink: #e9edf4;
+      --ink-2: #b3bccb;
+      --ink-3: #8d97a8;
+      --accent: #7fb0ff;
+      --accent-ink: #0f131a;
+      --focus: #7fb0ff;
+      --f-sign: #ff8a82;
+      --f-regime: #f2b544;
+      --f-term: #d6ad86;
+      --f-exp: #8ab8ff;
+      --f-frac: #ccd2dd;
+      --f-sign-bg: #3a1f22;
+      --f-regime-bg: #352a14;
+      --f-term-bg: #30271f;
+      --f-exp-bg: #1b2a44;
+      --f-frac-bg: #252b36;
+      --o-exact: #e4e8f0;
+      --o-rounded: #d55181;
+      --o-overflow: #e66767;
+      --o-underflow: #3987e5;
+      --o-nan: #c98500;
+      --o-sat-over: #7a3333;
+      --o-sat-under: #1c4a85;
+      --s-posit: #e87ba4;
+      --s-float: #199e70;
+      --s-logistic: #3987e5;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f131a;
+    --surface: #171c25;
+    --surface-2: #212836;
+    --line: #313a4a;
+    --ink: #e9edf4;
+    --ink-2: #b3bccb;
+    --ink-3: #8d97a8;
+    --accent: #7fb0ff;
+    --accent-ink: #0f131a;
+    --focus: #7fb0ff;
+    --f-sign: #ff8a82;
+    --f-regime: #f2b544;
+    --f-term: #d6ad86;
+    --f-exp: #8ab8ff;
+    --f-frac: #ccd2dd;
+    --f-sign-bg: #3a1f22;
+    --f-regime-bg: #352a14;
+    --f-term-bg: #30271f;
+    --f-exp-bg: #1b2a44;
+    --f-frac-bg: #252b36;
+    --o-exact: #e4e8f0;
+    --o-rounded: #d55181;
+    --o-overflow: #e66767;
+    --o-underflow: #3987e5;
+    --o-nan: #c98500;
+    --o-sat-over: #7a3333;
+    --o-sat-under: #1c4a85;
+    --s-posit: #e87ba4;
+    --s-float: #199e70;
+    --s-logistic: #3987e5;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 30;
+    background: var(--surface);
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  h1, h2, h3 { line-height: 1.2; text-wrap: balance; margin: 0; }
+  h1 { font-size: 2.5rem; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 1.625rem; font-weight: 600; letter-spacing: -0.01em; }
+  h3 { font-size: 1.25rem; font-weight: 600; }
+  p { margin: 0; max-width: 66ch; }
+  a { color: var(--accent); }
+  code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .small { font-size: 0.875rem; }
+  .muted { color: var(--ink-2); }
+  .eyebrow {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    font-weight: 600;
+  }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+  .site-header {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-5);
+    padding-block: var(--sp-2);
+  }
+  .brand { font-weight: 700; font-size: 1rem; white-space: nowrap; }
+  .brand span { font-family: var(--font-mono); color: var(--f-regime); }
+  nav.sections {
+    flex: 1 1 380px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  nav.sections ul { display: flex; gap: var(--sp-1); list-style: none; margin: 0; padding: 0; }
+  nav.sections a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    color: var(--ink-2);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  nav.sections a:hover { color: var(--ink); background: var(--surface-2); }
+  nav.sections a[aria-current="true"] { color: var(--ink); background: var(--surface-2); box-shadow: inset 0 -2px 0 var(--accent); }
+  .config {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-4);
+    align-items: center;
+    font-size: 0.875rem;
+  }
+  .stepper { display: inline-flex; align-items: center; gap: var(--sp-1); }
+  .stepper label { font-family: var(--font-mono); font-weight: 600; margin-right: 2px; }
+  .stepper output {
+    min-width: 2.2ch;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  /* ---------- controls ---------- */
+  button, select, input[type="text"] {
+    font: inherit;
+    color: inherit;
+  }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 5px 12px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.icon { width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; font-family: var(--font-mono); font-size: 1rem; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .seg button { border: 0; background: var(--surface); padding: 5px 12px; cursor: pointer; font-size: 0.875rem; font-weight: 500; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+  input[type="text"] {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 5px 10px;
+    font-family: var(--font-mono);
+    width: 11ch;
+  }
+  select {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 5px 8px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
+  .field-label-text { font-size: 0.875rem; color: var(--ink-2); }
+
+  /* ---------- sections ---------- */
+  main { display: grid; gap: var(--sp-8); padding-block: var(--sp-7) var(--sp-8); }
+  section { scroll-margin-top: 120px; display: grid; gap: var(--sp-5); }
+  .section-head { display: grid; gap: var(--sp-2); }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: var(--sp-5);
+    display: grid;
+    gap: var(--sp-4);
+    min-width: 0;
+  }
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-5); }
+  @media (max-width: 820px) {
+    .two-col { grid-template-columns: minmax(0, 1fr); }
+    h1 { font-size: 2rem; }
+    .panel { padding: var(--sp-4); }
+  }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; gap: var(--sp-5); }
+  .hero-lede { font-size: 1.125rem; color: var(--ink-2); max-width: 60ch; }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+  @media (max-width: 640px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fact { display: grid; gap: 2px; padding: var(--sp-3) var(--sp-4); border-left: 3px solid var(--line); }
+  .fact .v { font-family: var(--font-mono); font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
+  .fact .k { font-size: 0.75rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+
+  /* ---------- bit rows ---------- */
+  .bitrow-scroll { overflow-x: auto; padding-bottom: 2px; }
+  .bitrow { display: inline-flex; gap: 6px; align-items: flex-start; }
+  .bitgroup { display: grid; gap: 4px; justify-items: center; }
+  .bitcells { display: flex; gap: 2px; }
+  .bit {
+    width: 1.75rem;
+    height: 2.25rem;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: 1.125rem;
+    font-weight: 600;
+    border: 0;
+    border-radius: 4px 4px 0 0;
+    padding: 0;
+    background: var(--fb, var(--surface-2));
+    color: var(--fc, var(--ink));
+    border-bottom: var(--fu, 2px solid var(--ink-3));
+  }
+  button.bit { cursor: pointer; }
+  button.bit:hover { filter: brightness(0.95); outline: 1px solid var(--fc); }
+  .bitrow.compact .bit { width: 1.15rem; height: 1.7rem; font-size: 0.875rem; }
+  .bitrow.tiny .bit { width: 0.95rem; height: 1.45rem; font-size: 0.78rem; }
+  .glabel { font-size: 0.75rem; font-weight: 600; color: var(--fc, var(--ink-2)); white-space: nowrap; letter-spacing: 0.02em; }
+  .r-sign { --fc: var(--f-sign); --fb: var(--f-sign-bg); --fu: 3px solid var(--f-sign); }
+  .r-regime { --fc: var(--f-regime); --fb: var(--f-regime-bg); --fu: 4px double var(--f-regime); }
+  .r-terminator { --fc: var(--f-term); --fb: var(--f-term-bg); --fu: 3px dotted var(--f-term); }
+  .r-exponent, .r-fexp { --fc: var(--f-exp); --fb: var(--f-exp-bg); --fu: 3px dashed var(--f-exp); }
+  .r-fraction { --fc: var(--f-frac); --fb: var(--f-frac-bg); --fu: 1px solid var(--f-frac); }
+  .r-zero, .r-inf, .r-plain { --fc: var(--ink); --fb: var(--surface-2); --fu: 2px solid var(--ink-3); }
+  .r-shiftin { --fc: var(--ink-3); --fb: transparent; --fu: 2px dashed var(--ink-3); }
+  .hidden-bit { font-family: var(--font-mono); color: var(--ink-3); font-size: 0.875rem; align-self: center; padding-top: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); font-size: 0.8125rem; color: var(--ink-2); }
+  .legend .sw { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .chip { width: 14px; height: 14px; border-radius: 3px; background: var(--fb); border-bottom: var(--fu); }
+  .legend .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .legend .swatch { width: 12px; height: 12px; border-radius: 2px; background: var(--c); }
+  .legend .linekey { width: 18px; height: 0; border-top: 2px solid var(--c); }
+
+  /* ---------- derivation ---------- */
+  .deriv { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+  .deriv th { text-align: left; font-weight: 600; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); padding: 0 var(--sp-3) var(--sp-2) 0; }
+  .deriv td { padding: 6px var(--sp-3) 6px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  .deriv td:first-child { font-weight: 600; color: var(--fc); white-space: nowrap; }
+  .deriv .mono { overflow-wrap: anywhere; }
+  .equation {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: baseline;
+    overflow-wrap: anywhere;
+  }
+  .term { color: var(--fc); font-weight: 600; }
+  .value-big { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 600; overflow-wrap: anywhere; }
+  .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px var(--sp-4); font-size: 0.9375rem; }
+  .kv dt { color: var(--ink-2); }
+  .kv dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+  .pill {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 1px 8px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    text-transform: uppercase;
+  }
+  .note { font-size: 0.875rem; color: var(--ink-2); }
+
+  /* ---------- tables ---------- */
+  .table-scroll { overflow-x: auto; }
+  table.data { border-collapse: collapse; width: 100%; font-size: 0.9375rem; }
+  table.data th, table.data td { text-align: left; padding: 8px var(--sp-3); border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.data th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  table.data td.num, table.data th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  table.data .mono { white-space: nowrap; }
+
+  /* ---------- ring ---------- */
+  .ring-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+  @media (max-width: 820px) { .ring-layout { grid-template-columns: minmax(0, 1fr); } }
+  .ring-svg { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto; touch-action: manipulation; }
+  .ring-svg text { font-family: var(--font-mono); fill: var(--ink-2); font-size: 13px; }
+  .ring-svg .lbl-strong { fill: var(--ink); font-weight: 600; }
+  .ring-svg .pt { cursor: pointer; }
+  .readout { display: grid; gap: var(--sp-2); }
+
+  /* ---------- charts ---------- */
+  .chart { width: 100%; height: auto; display: block; }
+  .chart text { font-family: var(--font-text); fill: var(--ink-2); font-size: 12px; }
+  .chart .axis-title { fill: var(--ink-2); font-size: 12px; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .axis { stroke: var(--ink-3); stroke-width: 1; }
+
+  /* ---------- walkthrough ---------- */
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--sp-3);
+    padding: var(--sp-3) 0;
+    border-top: 1px solid var(--line);
+  }
+  .steps li::before {
+    content: counter(step);
+    font-family: var(--font-mono);
+    font-weight: 600;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 0.875rem;
+  }
+  .steps li.current::before { background: var(--accent); color: var(--accent-ink); }
+  .step-body { display: grid; gap: var(--sp-2); min-width: 0; }
+  .step-title { font-weight: 600; }
+  .binline { font-family: var(--font-mono); font-size: 0.9375rem; overflow-x: auto; white-space: pre; line-height: 1.6; }
+  .presets { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+  /* ---------- sigmoid ---------- */
+  .sig-rows { display: grid; gap: var(--sp-3); }
+  .sig-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
+  @media (max-width: 520px) { .sig-row { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); } }
+  .shift-anim .bitcells { animation: slide 420ms ease-out; }
+  @keyframes slide { from { transform: translateX(-3.6rem); opacity: 0.4; } to { transform: none; opacity: 1; } }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+  /* ---------- closure ---------- */
+  .closure-grids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
+  @media (max-width: 640px) { .closure-grids { grid-template-columns: minmax(0, 1fr); } }
+  .grid-fig { display: grid; gap: var(--sp-2); justify-items: center; margin: 0; }
+  .grid-fig figcaption { font-weight: 600; }
+  .canvas-box { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1; }
+  .canvas-box canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; border: 1px solid var(--line); background: var(--surface-2); }
+  .canvas-box canvas.overlay { position: absolute; inset: 0; border-color: transparent; background: transparent; pointer-events: none; }
+  .axis-note { font-size: 0.75rem; color: var(--ink-3); display: flex; justify-content: space-between; width: 100%; max-width: 360px; font-family: var(--font-mono); }
+  .progress { font-size: 0.875rem; color: var(--ink-2); }
+  .bar { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; }
+  .outcome-chip { display: inline-flex; align-items: center; gap: 6px; }
+  .outcome-chip .swatch { width: 12px; height: 12px; border-radius: 2px; background: var(--c); }
+
+  .refs ol { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--sp-2); max-width: 75ch; }
+  footer { padding-block: var(--sp-6); color: var(--ink-3); font-size: 0.875rem; border-top: 1px solid var(--line); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">Posits, <span>bit</span> by <span>bit</span></div>
+    <nav class="sections" aria-label="Sections">
+      <ul>
+        <li><a href="#intro">Intro</a></li>
+        <li><a href="#anatomy">Anatomy</a></li>
+        <li><a href="#ring">Ring</a></li>
+        <li><a href="#arithmetic">Arithmetic</a></li>
+        <li><a href="#sigmoid">Sigmoid</a></li>
+        <li><a href="#exceptions">Exceptions</a></li>
+        <li><a href="#references">References</a></li>
+      </ul>
+    </nav>
+    <div class="config" role="group" aria-label="Posit configuration">
+      <div class="stepper">
+        <label for="n-out" title="Total bits">n</label>
+        <button class="btn icon" id="n-dec" aria-label="Fewer bits">&minus;</button>
+        <output id="n-out" aria-live="polite">8</output>
+        <button class="btn icon" id="n-inc" aria-label="More bits">+</button>
+      </div>
+      <div class="stepper">
+        <label for="es-out" title="Exponent bits">es</label>
+        <button class="btn icon" id="es-dec" aria-label="Fewer exponent bits">&minus;</button>
+        <output id="es-out" aria-live="polite">1</output>
+        <button class="btn icon" id="es-inc" aria-label="More exponent bits">+</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<main>
+
+  <!-- ================= INTRO ================= -->
+  <section id="intro" class="hero" aria-labelledby="intro-h">
+    <div class="section-head">
+      <p class="eyebrow">Gustafson &amp; Yonemoto, 2017</p>
+      <h1 id="intro-h">Posits, bit by bit</h1>
+      <p class="hero-lede">A posit is a drop-in replacement for an IEEE float that spends its bits where numbers usually live. Its exponent field stretches and shrinks with a run-length <em>regime</em>, so values near 1 get more fraction bits and huge or tiny values still fit.</p>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content: space-between;">
+        <span class="eyebrow" id="hero-caption">π as an 8-bit posit</span>
+        <span class="small muted">Change <span class="mono">n</span> and <span class="mono">es</span> in the header. Every section follows.</span>
+      </div>
+      <div class="bitrow-scroll" id="hero-bits"></div>
+      <div class="legend" id="field-legend"></div>
+    </div>
+    <div class="facts" id="facts"></div>
+  </section>
+
+  <!-- ================= ANATOMY ================= -->
+  <section id="anatomy" aria-labelledby="anatomy-h">
+    <div class="section-head">
+      <p class="eyebrow">Paper §2.1, figures 2 and 5</p>
+      <h2 id="anatomy-h">Anatomy of a posit and a float</h2>
+      <p class="muted">Click any bit to flip it, step through neighboring patterns, or type a number to see where it lands in each format.</p>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <label class="field-label-text" for="num-in">Number</label>
+        <input type="text" id="num-in" value="3.14159" autocomplete="off" spellcheck="false" aria-describedby="num-help">
+        <button class="btn" id="num-go">Round to posit</button>
+        <span class="muted small" id="num-help">Decimals, 1/3, 2^-10 or inf</span>
+        <span style="flex: 1"></span>
+        <button class="btn icon" id="pat-prev" aria-label="Previous pattern">&lsaquo;</button>
+        <button class="btn icon" id="pat-next" aria-label="Next pattern">&rsaquo;</button>
+        <button class="btn" id="paper-ex">Paper's example</button>
+      </div>
+      <p class="small" id="num-msg" aria-live="polite"></p>
+    </div>
+
+    <div class="two-col">
+      <div class="panel" aria-labelledby="posit-h">
+        <div class="row" style="justify-content: space-between;">
+          <h3 id="posit-h">Posit</h3>
+          <span class="pill" id="posit-kind"></span>
+        </div>
+        <p class="small muted" id="posit-cfg" style="margin-top: calc(-1 * var(--sp-3));"></p>
+        <div id="posit-rows" class="grid" style="display:grid; gap: var(--sp-3);"></div>
+        <div class="value-big" id="posit-value"></div>
+        <div class="table-scroll"><table class="deriv" id="posit-deriv"></table></div>
+        <div class="equation" id="posit-eq"></div>
+      </div>
+
+      <div class="panel" aria-labelledby="float-h">
+        <div class="row" style="justify-content: space-between;">
+          <h3 id="float-h">IEEE float</h3>
+          <span class="pill" id="float-kind"></span>
+        </div>
+        <p class="small muted" id="float-cfg" style="margin-top: calc(-1 * var(--sp-3));"></p>
+        <div id="float-body" style="display:grid; gap: var(--sp-3);"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>What is different</h3>
+      <div class="table-scroll"><table class="data" id="diff-table"></table></div>
+    </div>
+  </section>
+
+  <!-- ================= RING ================= -->
+  <section id="ring" aria-labelledby="ring-h">
+    <div class="section-head">
+      <p class="eyebrow">Paper §2.1, figures 3 and 4</p>
+      <h2 id="ring-h">Every posit on one ring</h2>
+      <p class="muted">Posits wrap the real line into a circle: 0 at the bottom, a single ±∞ at the top, positives on the right. Bit patterns count up clockwise like signed integers, so the circle is also the order of the values.</p>
+    </div>
+    <div class="panel">
+      <div id="ring-notice" class="note" hidden></div>
+      <div class="ring-layout">
+        <div>
+          <svg class="ring-svg" id="ring-svg" viewBox="0 0 560 560" tabindex="0" role="img" aria-label="Posit ring"></svg>
+        </div>
+        <div class="readout">
+          <div class="row">
+            <button class="btn" id="construct-btn" aria-pressed="false">Show what one more bit adds</button>
+            <button class="btn" id="construct-apply" hidden>Go to <span class="mono" id="construct-n"></span> bits</button>
+          </div>
+          <div id="construct-legend" class="legend" hidden></div>
+          <p class="note" id="construct-note" hidden></p>
+          <div id="ring-readout" aria-live="polite" style="display:grid; gap: var(--sp-3);"></div>
+          <dl class="kv" id="ring-facts"></dl>
+          <p class="note">Use the arrow keys on the ring to move between neighboring posits.</p>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content: space-between;">
+        <h3>Tapered accuracy</h3>
+        <div class="legend" id="acc-legend"></div>
+      </div>
+      <svg class="chart" id="acc-chart" viewBox="0 0 720 300" role="img"></svg>
+      <p class="note" id="acc-summary"></p>
+    </div>
+  </section>
+
+  <!-- ================= ARITHMETIC ================= -->
+  <section id="arithmetic" aria-labelledby="arith-h">
+    <div class="section-head">
+      <p class="eyebrow">Paper §3 and §4.4</p>
+      <h2 id="arith-h">How posit arithmetic works</h2>
+      <p class="muted">Decode both operands, compute the exact answer with integers, then round once. The rounding step is the only place a posit loses information, and it never rounds to 0 or ∞.</p>
+    </div>
+    <div class="panel">
+      <div class="row">
+        <input type="text" id="op-a" value="3" aria-label="First operand" autocomplete="off" spellcheck="false">
+        <div class="seg" role="group" aria-label="Operation">
+          <button id="op-add" aria-pressed="false">+</button>
+          <button id="op-mul" aria-pressed="true">&times;</button>
+        </div>
+        <input type="text" id="op-b" value="1.5" aria-label="Second operand" autocomplete="off" spellcheck="false">
+        <button class="btn primary" id="op-go">Compute</button>
+      </div>
+      <div class="presets" id="presets" aria-label="Examples"></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content: space-between;">
+        <h3 id="op-title"></h3>
+        <div class="row">
+          <button class="btn" id="step-prev">Back</button>
+          <button class="btn" id="step-next">Next step</button>
+          <button class="btn" id="step-all">Show all</button>
+        </div>
+      </div>
+      <ol class="steps" id="steps" aria-live="polite"></ol>
+    </div>
+  </section>
+
+  <!-- ================= SIGMOID ================= -->
+  <section id="sigmoid" aria-labelledby="sig-h">
+    <div class="section-head">
+      <p class="eyebrow">Paper §2.2, figure 6</p>
+      <h2 id="sig-h">A sigmoid from two bit operations</h2>
+      <p class="muted">For 8-bit posits with <span class="mono">es = 0</span>, flipping the sign bit and shifting right by two gives a close match to the logistic function 1/(1 + e<sup>−x</sup>), with no exponential and no divide. This demo always uses <span class="mono">n = 8, es = 0</span>.</p>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <div class="row">
+          <label class="field-label-text" for="sig-range">Input x</label>
+          <span class="mono" id="sig-x"></span>
+        </div>
+        <input type="range" id="sig-range" min="-127" max="127" value="40" aria-describedby="sig-x">
+        <div class="sig-rows" id="sig-rows"></div>
+        <dl class="kv" id="sig-kv"></dl>
+      </div>
+      <div class="panel">
+        <div class="legend" id="sig-legend"></div>
+        <svg class="chart" id="sig-chart" viewBox="0 0 520 320" role="img"></svg>
+        <p class="note" id="sig-summary"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= EXCEPTIONS ================= -->
+  <section id="exceptions" aria-labelledby="exc-h">
+    <div class="section-head">
+      <p class="eyebrow">Paper §4.4, figures 13 to 16</p>
+      <h2 id="exc-h">Fewer overflows, almost no NaN</h2>
+      <p class="muted">Every possible 8-bit product or sum, computed exactly and then rounded by each format. The float has 4 exponent and 3 fraction bits, the posit uses <span class="mono">es = 1</span>, as in the paper.</p>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content: space-between;">
+        <div class="seg" role="group" aria-label="Operation">
+          <button id="cl-mul" aria-pressed="true">Multiplication</button>
+          <button id="cl-add" aria-pressed="false">Addition</button>
+        </div>
+        <div class="legend" id="cl-legend"></div>
+      </div>
+      <div id="cl-progress" class="progress" hidden>
+        <div class="bar"><div id="cl-bar"></div></div>
+        <span id="cl-progress-text">Computing…</span>
+      </div>
+      <div class="closure-grids">
+        <figure class="grid-fig">
+          <figcaption>IEEE float, 8 bits</figcaption>
+          <div class="canvas-box">
+            <canvas id="cv-float" width="256" height="256" tabindex="0" aria-label="Float closure plot. Use arrow keys to inspect cells."></canvas>
+            <canvas class="overlay" id="ov-float" width="512" height="512" aria-hidden="true"></canvas>
+          </div>
+          <div class="axis-note"><span>NaN, −∞</span><span>0</span><span>+∞, NaN</span></div>
+        </figure>
+        <figure class="grid-fig">
+          <figcaption>Posit, 8 bits, es = 1</figcaption>
+          <div class="canvas-box">
+            <canvas id="cv-posit" width="256" height="256" tabindex="0" aria-label="Posit closure plot. Use arrow keys to inspect cells."></canvas>
+            <canvas class="overlay" id="ov-posit" width="512" height="512" aria-hidden="true"></canvas>
+          </div>
+          <div class="axis-note"><span>±∞, −maxpos</span><span>0</span><span>+maxpos</span></div>
+        </figure>
+      </div>
+      <p class="note">Rows are the first operand and columns the second, each running from the most negative pattern (top, left) to the most positive. Hover or focus a plot to inspect a cell.</p>
+      <div id="cl-inspect" aria-live="polite"></div>
+    </div>
+    <div class="two-col">
+      <div class="panel">
+        <h3 id="cl-count-h">Results by outcome</h3>
+        <div class="table-scroll"><table class="data" id="cl-counts"></table></div>
+      </div>
+      <div class="panel">
+        <h3>How results are classified</h3>
+        <dl class="kv" id="cl-defs" style="font-family: inherit;"></dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REFERENCES ================= -->
+  <section id="references" class="refs" aria-labelledby="ref-h">
+    <div class="section-head">
+      <h2 id="ref-h">References</h2>
+    </div>
+    <ol>
+      <li>John L. Gustafson and Isaac Yonemoto, <em>Beating Floating Point at its Own Game: Posit Arithmetic</em>, Supercomputing Frontiers and Innovations 4(2), 2017. Sections used here: §2.1 posit format (figures 2–5, tables 1–2), §2.2 fast sigmoid (figure 6), §2.3 dynamic range (table 3), §2.4 qualitative comparison, §3 fused operations, §4.1–4.2 decimal accuracy and the 8-bit comparison sets (figure 7), §4.4 closure plots (figures 13–16).</li>
+      <li>Posit Working Group, <em>Standard for Posit Arithmetic</em>, 2022. It fixes <span class="mono">es = 2</span> and calls the pattern 1000…0 NaR (not a real). This page follows the paper, which lets <span class="mono">es</span> vary and calls that pattern ±∞.</li>
+      <li>IEEE 754-2008, <em>Standard for Floating-Point Arithmetic</em>. The 8-bit float here follows its rules with 4 exponent bits (bias 7) and 3 fraction bits. Its smallest positive value is 1/512; the paper's text says 1/1024, but its 5.1-decade range matches 1/512.</li>
+    </ol>
+    <p class="note">Rounding on this page picks the posit nearest in value, with ties going to the pattern that ends in 0. The 2022 standard rounds the bit string instead; the two differ only near <span class="mono">minpos</span> and <span class="mono">maxpos</span>, where exponent bits are cut off.</p>
+  </section>
+</main>
+</div>
+<footer><div class="wrap">Built from the paper in this repository's <span class="mono">docs/</span> folder. All values are computed exactly in the browser.</div></footer>
+
+<script type="module">
+import * as P from "./posit-core.js";
+
+// =====================================================================
+// Shared state
+// =====================================================================
+const state = {
+  n: 8,
+  es: 1,
+  pattern: 0n,
+  input: null, // exact value the reader typed, or null when bits were edited
+};
+let cfg = P.positConfig(state.n, state.es);
+const ROLE_NAMES = {
+  sign: "sign",
+  regime: "regime",
+  terminator: "regime terminator",
+  exponent: "exponent",
+  fraction: "fraction",
+  fexp: "exponent",
+};
+
+function setConfig(n, es) {
+  n = Math.max(2, Math.min(32, n));
+  es = Math.max(0, Math.min(4, es));
+  const keep = state.input ?? P.positValue(state.pattern, cfg);
+  state.n = n;
+  state.es = es;
+  cfg = P.positConfig(n, es);
+  state.pattern = keep.kind === "inf" ? P.infPattern(cfg) : P.encodePosit(keep, cfg);
+  renderAll();
+}
+function setPattern(p, fromInput = null) {
+  state.pattern = BigInt(p) & cfg.mask;
+  state.input = fromInput;
+  renderAll();
+}
+function currentValue() {
+  return P.positValue(state.pattern, cfg);
+}
+
+// =====================================================================
+// Small DOM helpers
+// =====================================================================
+const $ = (id) => document.getElementById(id);
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function s(tag, attrs = {}, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined) continue;
+    el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const fmt = (v, d = 6) => P.toDecimal(v, d).replace(/-/g, "−");
+// "25/8 = 3.125" when the decimal is exact, "1/3 ≈ 0.333333" otherwise
+function exactAndDecimal(v) {
+  if (v.kind !== "num") return fmt(v);
+  const ex = exact(v);
+  const dec = P.toDecimal(v, 6);
+  if (ex === dec.replace(/-/g, "−")) return ex;
+  const back = P.parseValue(dec);
+  return `${ex} ${back && P.eq(back, v) ? "=" : "≈"} ${fmt(v)}`;
+}
+const exact = (v) => P.toExact(v).replace(/-/g, "−");
+const pow2 = (k) => (k === 0 ? "1" : "2" + sup(k));
+function sup(k) {
+  const map = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  return String(k).split("").map((c) => map[c] ?? c).join("");
+}
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+// =====================================================================
+// Bit row component
+// =====================================================================
+function groupLabel(role, count) {
+  if (role === "sign") return "s";
+  if (role === "terminator") return "r̄";
+  if (role === "regime") return count >= 4 ? "regime" : "reg";
+  if (role === "exponent" || role === "fexp") return count >= 3 ? "exponent" : "exp";
+  if (role === "fraction") return count >= 5 ? "fraction" : count >= 2 ? "frac" : "f";
+  if (role === "shiftin") return "in";
+  return "";
+}
+/**
+ * bits: string of 0/1; roles: array of role names (same length)
+ * opts: { onToggle(i), size: "normal"|"compact"|"tiny", labels: bool, hiddenBit, describe }
+ */
+function bitRow(bits, roles, opts = {}) {
+  const n = bits.length;
+  const size = opts.size ?? (n > 24 ? "tiny" : n > 16 ? "compact" : "normal");
+  const row = h("div", { class: "bitrow " + (size === "normal" ? "" : size), role: "group", "aria-label": opts.describe ?? "bits" });
+  let i = 0;
+  while (i < n) {
+    let j = i;
+    while (j < n && roles[j] === roles[i]) j++;
+    const role = roles[i];
+    const cells = h("div", { class: "bitcells" });
+    for (let b = i; b < j; b++) {
+      const label = `bit ${n - 1 - b}, ${ROLE_NAMES[role] ?? role}, ${bits[b]}`;
+      if (opts.onToggle) {
+        const idx = b;
+        cells.append(h("button", { class: "bit r-" + role, "aria-label": label, title: label, onclick: () => opts.onToggle(idx) }, bits[b]));
+      } else {
+        cells.append(h("span", { class: "bit r-" + role, title: label }, bits[b]));
+      }
+    }
+    const kids = [];
+    if (role === "fraction" && opts.hiddenBit !== undefined) {
+      const wrapper = h("div", { class: "bitcells", style: "gap: 4px;" }, h("span", { class: "hidden-bit", title: "hidden bit" }, opts.hiddenBit + "."), cells);
+      kids.push(wrapper);
+    } else kids.push(cells);
+    if (opts.labels !== false) kids.push(h("span", { class: "glabel r-" + role }, groupLabel(role, j - i)));
+    row.append(h("div", { class: "bitgroup r-" + role }, kids));
+    i = j;
+  }
+  return row;
+}
+function positRows(p, c, onToggle, size) {
+  const d = P.decodePosit(p, c);
+  const bits = P.patternBits(p, c.n);
+  const out = [];
+  if (d.kind === "zero" || d.kind === "inf") {
+    out.push(bitRow(bits, Array(c.n).fill(d.kind), { onToggle, size, describe: "posit bits", labels: false }));
+    return { d, rows: out };
+  }
+  if (d.neg) {
+    out.push(h("div", { class: "small muted" }, "Stored bits"));
+    out.push(bitRow(bits, ["sign", ...Array(c.n - 1).fill("plain")], { onToggle, size, describe: "stored posit bits" }));
+    out.push(h("div", { class: "small muted" }, "Negative, so take the two's complement, then decode"));
+    out.push(bitRow(P.patternBits(d.magnitude, c.n), d.roles, { size, describe: "two's complement bits" }));
+  } else {
+    out.push(bitRow(bits, d.roles, { onToggle, size, describe: "posit bits" }));
+  }
+  return { d, rows: out };
+}
+
+function legendFields(includeTerm = true) {
+  const items = [
+    ["sign", "sign"],
+    ["regime", "regime run"],
+    ["terminator", "regime terminator r̄"],
+    ["exponent", "exponent"],
+    ["fraction", "fraction"],
+  ].filter(([r]) => includeTerm || r !== "terminator");
+  return items.map(([r, label]) => h("span", { class: "sw r-" + r }, h("span", { class: "chip" }), label));
+}
+
+// =====================================================================
+// Intro
+// =====================================================================
+function renderIntro() {
+  const host = $("hero-bits");
+  host.replaceChildren(positRows(state.pattern, cfg, toggleBit).rows[0]);
+  const v = currentValue();
+  const label = state.input ? (state.input.kind === "num" ? fmt(state.input) : "it") : fmt(v);
+  const article = [8, 11, 18].includes(cfg.n) ? "an" : "a";
+  $("hero-caption").textContent = `${label} as ${article} ${cfg.n}-bit posit, es = ${cfg.es}`;
+  const facts = [
+    ["useed", `2${sup(1 << cfg.es)} = ${fmt(P.useed(cfg))}`],
+    ["minpos", fmt(P.minpos(cfg), 4)],
+    ["maxpos", fmt(P.maxpos(cfg), 4)],
+    ["dynamic range", `${P.dynamicRange(cfg).toFixed(1)} decades`],
+  ];
+  $("facts").replaceChildren(...facts.map(([k, val]) => h("div", { class: "fact" }, h("span", { class: "k" }, k), h("span", { class: "v" }, val))));
+}
+
+// =====================================================================
+// Anatomy
+// =====================================================================
+function toggleBit(idx) {
+  const bit = BigInt(cfg.n - 1 - idx);
+  setPattern(state.pattern ^ (1n << bit));
+}
+
+function renderAnatomy() {
+  $("posit-cfg").textContent = `${cfg.n} bits, es = ${cfg.es}, useed = ${fmt(P.useed(cfg))}`;
+  const { d, rows } = positRows(state.pattern, cfg, toggleBit);
+  $("posit-rows").replaceChildren(...rows);
+  const v = d.value;
+  $("posit-kind").textContent = d.kind === "zero" ? "zero" : d.kind === "inf" ? "±∞ (NaR)" : d.neg ? "negative" : "positive";
+  $("posit-value").textContent = exactAndDecimal(v);
+
+  const deriv = $("posit-deriv");
+  deriv.replaceChildren();
+  const eq = $("posit-eq");
+  eq.replaceChildren();
+  if (d.kind !== "num") {
+    deriv.append(h("tr", {}, h("td", { class: "r-plain" }, d.kind === "zero" ? "All zeros" : "1 then zeros"), h("td", {}, d.kind === "zero" ? "Exactly 0. The only zero: there is no −0." : "The one exception value: ±∞, called NaR in the 2022 standard. It sits between maxpos and −maxpos.")));
+    return;
+  }
+  const mbits = P.patternBits(d.magnitude, cfg.n);
+  const pick = (role) => mbits.split("").filter((_, i) => d.roles[i] === role).join("");
+  const useedTxt = `useed = 2${sup(1 << cfg.es)}`;
+  const runBits = pick("regime");
+  const termBits = pick("terminator");
+  const ue = 1 << cfg.es;
+  const derivRows = [
+    ["sign", "Sign", pick("sign"), d.neg ? "negative" : "positive", d.neg ? "−" : "+"],
+    [
+      "regime",
+      "Regime",
+      runBits + (termBits ? " " + termBits : ""),
+      `run of ${d.runLength} ${d.regimeBit ? "1s" : "0s"} → k = ${String(d.k).replace("-", "−")}`,
+      `useed${sup(d.k)} = ${pow2(d.k * ue)}`,
+    ],
+    [
+      "exponent",
+      "Exponent",
+      pick("exponent") || "(none)",
+      d.expBits < cfg.es
+        ? `${d.expBits} of ${cfg.es} bits fit; missing bits are 0 → e = ${d.e}`
+        : `unsigned, no bias → e = ${d.e}`,
+      pow2(d.e),
+    ],
+    [
+      "fraction",
+      "Fraction",
+      pick("fraction") || "(none)",
+      d.fracBits ? `f = ${d.f}/${1n << BigInt(d.fracBits)}` : "no bits left, f = 0",
+      d.fracBits ? `1 + ${d.f}/${1n << BigInt(d.fracBits)}` : "1",
+    ],
+  ];
+  deriv.append(h("tr", {}, h("th", {}, "Field"), h("th", {}, "Bits"), h("th", {}, "Meaning"), h("th", {}, "Factor")));
+  for (const [role, name, bitsTxt, meaning, factor] of derivRows) {
+    deriv.append(h("tr", { class: "r-" + role }, h("td", {}, name), h("td", { class: "mono" }, bitsTxt), h("td", {}, meaning), h("td", { class: "mono" }, factor)));
+  }
+  const term = (role, text) => h("span", { class: "term r-" + role }, text);
+  eq.append(
+    term("sign", d.neg ? "−" : "+"),
+    term("regime", `${fmt(P.useed(cfg), 6)}${sup(d.k)}`),
+    "×",
+    term("exponent", pow2(d.e)),
+    "×",
+    term("fraction", d.fracBits ? `(1 + ${d.f}/${1n << BigInt(d.fracBits)})` : "1"),
+    "=",
+    h("strong", {}, exact(v)),
+  );
+  void useedTxt;
+}
+
+function renderFloat() {
+  const fc = P.floatConfigForWidth(cfg.n);
+  const body = $("float-body");
+  body.replaceChildren();
+  if (!fc) {
+    $("float-cfg").textContent = "";
+    $("float-kind").textContent = "n/a";
+    body.append(h("p", { class: "note" }, "No sensible IEEE layout exists below 4 bits. Increase n to compare."));
+    return;
+  }
+  const std = { 8: "the paper's 8-bit float", 16: "IEEE binary16", 32: "IEEE binary32" }[cfg.n];
+  $("float-cfg").textContent = `${cfg.n} bits: 1 sign, ${fc.we} exponent, ${fc.wf} fraction; bias ${fc.bias}${std ? " (" + std + ")" : ""}`;
+  const x = state.input ?? currentValue();
+  const xin = x.kind === "inf" && x.neg === null ? { kind: "inf", neg: false } : x;
+  const r = P.roundToFloat(xin, fc);
+  const fd = P.decodeFloat(r.pattern, fc);
+  $("float-kind").textContent = fd.kind;
+  const roles = ["sign", ...Array(fc.we).fill("fexp"), ...Array(fc.wf).fill("fraction")];
+  const bits = P.patternBits(r.pattern, fc.n);
+  body.append(h("div", { class: "bitrow-scroll" }, bitRow(bits, roles, { hiddenBit: fd.kind === "normal" ? 1 : fd.kind === "subnormal" || fd.kind === "zero" ? 0 : undefined, describe: "float bits" })));
+  body.append(h("div", { class: "value-big" }, exactAndDecimal(fd.value)));
+  const kv = h("dl", { class: "kv" });
+  const add = (k, v) => kv.append(h("dt", {}, k), h("dd", {}, v));
+  add("Sign", fd.neg ? "1 → −" : "0 → +");
+  const Ebits = bits.slice(1, 1 + fc.we);
+  if (fd.kind === "normal") {
+    add("Exponent", `${Ebits} = ${fd.E}; ${fd.E} − bias ${fc.bias} = ${String(fd.unbiased).replace("-", "−")}`);
+    add("Fraction", `hidden 1 → 1 + ${fd.F}/${1n << BigInt(fc.wf)}`);
+    add("Value", `${fd.neg ? "−" : ""}${pow2(fd.unbiased)} × (1 + ${fd.F}/${1n << BigInt(fc.wf)})`);
+  } else if (fd.kind === "subnormal") {
+    add("Exponent", `${Ebits} = 0 → subnormal, scale fixed at ${pow2(fc.emin)}`);
+    add("Fraction", `hidden 0 → 0 + ${fd.F}/${1n << BigInt(fc.wf)}`);
+    add("Value", `${fd.neg ? "−" : ""}${pow2(fc.emin)} × ${fd.F}/${1n << BigInt(fc.wf)}`);
+  } else if (fd.kind === "zero") {
+    add("Exponent", `${Ebits} with fraction 0 → ${fd.neg ? "negative" : "positive"} zero`);
+  } else if (fd.kind === "inf") {
+    add("Exponent", `${Ebits} all ones, fraction 0 → ${fd.neg ? "−" : "+"}∞`);
+  } else {
+    add("Exponent", `${Ebits} all ones, fraction ≠ 0 → NaN`);
+  }
+  if (r.decision === "overflow") add("Rounding", "too large: overflows to ∞");
+  else if (r.decision === "underflow") add("Rounding", "too small: underflows to 0");
+  else if (xin.kind === "num" && r.value.kind === "num") {
+    const err = P.relError(xin, r.value);
+    add("Rounding error", err === 0 ? "exact" : (err * 100).toPrecision(3) + "%");
+  }
+  body.append(kv);
+}
+
+function renderDiffs() {
+  const fc = P.floatConfigForWidth(cfg.n);
+  const t = $("diff-table");
+  t.replaceChildren();
+  t.append(h("tr", {}, h("th", {}, "Property"), h("th", {}, fc ? `Float (${fc.we}, ${fc.wf})` : "Float"), h("th", {}, `Posit (${cfg.n}, ${cfg.es})`)));
+  const m = (x) => h("span", { class: "mono" }, x);
+  const one = P.decodePosit(P.encodePosit(P.num(false, 1n, 0), cfg), cfg);
+  const maxD = P.decodePosit(P.maxposPattern(cfg), cfg);
+  const row = (name, fl, po) => t.append(h("tr", {}, h("td", {}, name), h("td", {}, fl), h("td", {}, po)));
+  if (!fc) {
+    row("Comparison", "needs n ≥ 4", "");
+    return;
+  }
+  const nanCount = (2 ** (fc.wf + 1) - 2).toLocaleString();
+  const fOne = P.patternBits(P.encodeFloat(P.num(false, 1n, 0), fc), fc.n);
+  row("Field widths", [`Fixed: always ${fc.wf} fraction bits`], [`Vary: ${one.fracBits} fraction bits at 1, ${maxD.fracBits} at maxpos`]);
+  row("Exponent", ["Biased: 1.0 is ", m(fOne), ` (E = ${fc.bias})`], ["Unsigned, no bias; the regime sets the coarse scale"]);
+  row("Near zero", ["Subnormals: smallest is ", m(fmt(P.floatMinSubnormal(fc), 4)), ", hidden bit 0"], ["Tapered: minpos is ", m(fmt(P.minpos(cfg), 4)), ", hidden bit always 1"]);
+  row("Zero", ["Two: ", m("0" + "0".repeat(fc.n - 1)), " and ", m("1" + "0".repeat(fc.n - 1)), " (−0), which compare equal"], ["One: ", m("0".repeat(cfg.n))]);
+  row("Infinity and NaN", [`±∞ plus ${nanCount} NaN patterns`], ["One pattern, ", m("1" + "0".repeat(cfg.n - 1)), ", for ±∞; no NaN"]);
+  row("Comparing", ["Special cases: NaN ≠ NaN, −0 = +0"], ["Same as signed integers: equal bits mean equal values"]);
+}
+
+// =====================================================================
+// Ring
+// =====================================================================
+const RING = { cx: 280, cy: 280, r: 200 };
+let ringConstruct = false;
+let ringHover = null;
+const RING_MAX = 12;
+
+function ringPos(i, nn, rad = RING.r) {
+  const theta = (Math.PI * i) / 2 ** (nn - 1);
+  return [RING.cx + rad * Math.sin(theta), RING.cy + rad * Math.cos(theta)];
+}
+function shortLabel(v) {
+  if (v.kind === "zero") return "0";
+  if (v.kind === "inf") return "±∞";
+  const t = P.toExact(v);
+  if (t.length <= 7) return t.replace(/-/g, "−");
+  return fmt(v, 3);
+}
+
+function renderRing() {
+  const svg = $("ring-svg");
+  const notice = $("ring-notice");
+  const nn = Math.min(cfg.n, RING_MAX);
+  const rc = P.positConfig(nn, cfg.es);
+  const linked = cfg.n <= RING_MAX;
+  if (!linked) {
+    notice.hidden = false;
+    notice.replaceChildren(`The ring draws up to ${RING_MAX} bits, so it shows n = ${RING_MAX} while the rest of the page uses n = ${cfg.n}. `, h("button", { class: "btn", onclick: () => setConfig(RING_MAX, cfg.es) }, `Use ${RING_MAX} bits everywhere`));
+  } else notice.hidden = true;
+
+  const constructOn = ringConstruct && nn < RING_MAX;
+  $("construct-btn").setAttribute("aria-pressed", String(constructOn));
+  $("construct-btn").disabled = nn >= RING_MAX;
+  $("construct-apply").hidden = !constructOn || !linked;
+  $("construct-n").textContent = nn + 1;
+  $("construct-legend").hidden = !constructOn;
+  $("construct-note").hidden = !constructOn;
+
+  const drawN = constructOn ? nn + 1 : nn;
+  const dc = P.positConfig(drawN, cfg.es);
+  const count = 2 ** drawN;
+  svg.replaceChildren();
+  svg.append(s("circle", { cx: RING.cx, cy: RING.cy, r: RING.r, fill: "none", stroke: "var(--line)", "stroke-width": 2 }));
+  // axis hints
+  svg.append(s("line", { x1: RING.cx, y1: RING.cy - RING.r + 14, x2: RING.cx, y2: RING.cy + RING.r - 14, stroke: "var(--line)", "stroke-dasharray": "2 6" }));
+  svg.append(s("line", { x1: RING.cx - RING.r + 14, y1: RING.cy, x2: RING.cx + RING.r - 14, y2: RING.cy, stroke: "var(--line)", "stroke-dasharray": "2 6" }));
+  svg.append(s("text", { x: RING.cx + RING.r * 0.45, y: RING.cy + 4, "text-anchor": "middle", class: "lbl-strong", style: "fill: var(--ink-3); font-family: var(--font-text)" }, "positive"));
+  svg.append(s("text", { x: RING.cx - RING.r * 0.45, y: RING.cy + 4, "text-anchor": "middle", style: "fill: var(--ink-3); font-family: var(--font-text)" }, "negative"));
+
+  const spacing = (2 * Math.PI * RING.r) / count;
+  const ptR = Math.max(1.1, Math.min(7, spacing * 0.3));
+  const allLabels = count <= 32;
+  const anchors = new Set([0, -(count / 2), count / 4, -(count / 4), 1, -1, count / 2 - 1, -(count / 2 - 1)]);
+  const ue = 1 << cfg.es;
+  if (cfg.es > 0 || true) {
+    // also label +/- useed and 1/useed when present
+    const pu = P.encodePosit(P.useed(dc), dc);
+    const pinv = P.encodePosit(P.num(false, 1n, -ue), dc);
+    for (const p of [pu, pinv]) {
+      const i = P.toSigned(p, dc);
+      anchors.add(i);
+      anchors.add(-i);
+    }
+  }
+  const counts = { regime: 0, exponent: 0, fraction: 0 };
+  const g = s("g", {});
+  for (let i = -(count / 2); i < count / 2; i++) {
+    const p = P.fromSigned(i, dc);
+    const [x, y] = ringPos(i, drawN);
+    let fill = "var(--ink)";
+    let r = ptR;
+    if (constructOn) {
+      const rule = P.constructionRule(p, dc);
+      if (rule === "kept") fill = "var(--ink-3)";
+      else {
+        counts[rule]++;
+        fill = rule === "regime" ? "var(--f-regime)" : rule === "exponent" ? "var(--f-exp)" : "var(--f-sign)";
+        r = ptR + 1.5;
+      }
+    }
+    const c = s("circle", { cx: x.toFixed(2), cy: y.toFixed(2), r, fill, class: "pt", "data-i": i });
+    g.append(c);
+  }
+  g.addEventListener("click", (e) => {
+    const t = e.target.closest(".pt");
+    if (!t) return;
+    selectRingIndex(Number(t.dataset.i), drawN);
+  });
+  g.addEventListener("pointerover", (e) => {
+    const t = e.target.closest(".pt");
+    if (!t) return;
+    ringHover = Number(t.dataset.i);
+    renderRingReadout(drawN);
+  });
+  g.addEventListener("pointerout", () => {
+    ringHover = null;
+    renderRingReadout(drawN);
+  });
+  // hit area: invisible wide ring to catch near misses
+  svg.append(g);
+
+  // labels
+  for (let i = -(count / 2); i < count / 2; i++) {
+    if (!allLabels && !anchors.has(i)) continue;
+    if (constructOn && !allLabels && (i & 1) !== 0) continue;
+    const p = P.fromSigned(i, dc);
+    const v = P.positValue(p, dc);
+    const strong = i === 0 || i === -(count / 2) || Math.abs(i) === count / 4;
+    let ang = (Math.PI * i) / (count / 2);
+    // keep labels for points crowded next to 0 or ±∞ clear of those labels
+    const MIN_SEP = 0.26;
+    if (!strong && count > 32) {
+      const fromBottom = ang;
+      const fromTop = ang > 0 ? Math.PI - ang : -Math.PI - ang;
+      if (Math.abs(fromBottom) < MIN_SEP) ang = Math.sign(fromBottom) * MIN_SEP;
+      else if (Math.abs(fromTop) < MIN_SEP) ang = Math.sign(ang) * (Math.PI - MIN_SEP);
+    }
+    const lr = RING.r + (count > 32 ? 30 : 24);
+    const lx = RING.cx + lr * Math.sin(ang);
+    const ly = RING.cy + lr * Math.cos(ang);
+    const [px, py] = ringPos(i, drawN);
+    if (count > 32 && !strong) {
+      const ex = RING.cx + (RING.r + 18) * Math.sin(ang);
+      const ey = RING.cy + (RING.r + 18) * Math.cos(ang);
+      svg.append(s("line", { x1: px.toFixed(1), y1: py.toFixed(1), x2: ex.toFixed(1), y2: ey.toFixed(1), stroke: "var(--ink-3)", "stroke-width": 1 }));
+    }
+    const sx = Math.sin(ang);
+    const anchor = Math.abs(sx) < 0.2 ? "middle" : sx > 0 ? "start" : "end";
+    svg.append(s("text", { x: lx.toFixed(1), y: (ly + 4).toFixed(1), "text-anchor": anchor, class: strong ? "lbl-strong" : "", style: constructOn && (i & 1) ? "fill: var(--ink)" : null }, shortLabel(v)));
+  }
+  // selection marker
+  const sel = s("circle", { id: "ring-sel", r: ptR + 6, fill: "none", stroke: "var(--accent)", "stroke-width": 2.5, cx: -100, cy: -100 });
+  svg.append(sel);
+  svg.dataset.drawN = drawN;
+  svg.setAttribute("aria-label", `Ring of all ${count} posits with n = ${drawN}, es = ${cfg.es}. ${linked ? "The selected posit is highlighted." : ""}`);
+
+  if (constructOn) {
+    $("construct-legend").replaceChildren(
+      h("span", { class: "sw" }, h("span", { class: "dot", style: "--c: var(--ink-3)" }), `kept (${count / 2})`),
+      h("span", { class: "sw" }, h("span", { class: "dot", style: "--c: var(--f-regime)" }), `new regime bit (${counts.regime})`),
+      h("span", { class: "sw" }, h("span", { class: "dot", style: "--c: var(--f-exp)" }), `new exponent bit (${counts.exponent})`),
+      h("span", { class: "sw" }, h("span", { class: "dot", style: "--c: var(--f-sign)" }), `new fraction bit (${counts.fraction})`),
+    );
+    $("construct-note").textContent =
+      `Appending a 0 keeps every ${nn}-bit value in place. Appending a 1 adds a value in each gap: past maxpos it is maxpos × useed (a longer regime); between powers of 2 more than one apart it is their geometric mean (an exponent bit); otherwise it is the arithmetic mean (a fraction bit).`;
+  }
+
+  const facts = $("ring-facts");
+  facts.replaceChildren();
+  const add = (k, v) => facts.append(h("dt", {}, k), h("dd", {}, v));
+  add("useed", `2${sup(ue)} = ${fmt(P.useed(dc))}`);
+  add("minpos", `useed${sup(2 - drawN)} = ${fmt(P.minpos(dc), 4)}`);
+  add("maxpos", `useed${sup(drawN - 2)} = ${fmt(P.maxpos(dc), 4)}`);
+  add("range", `${P.dynamicRange(dc).toFixed(1)} decades`);
+  updateRingSelection();
+}
+
+function selectRingIndex(i, drawN) {
+  if (cfg.n > RING_MAX) return;
+  if (drawN !== cfg.n) {
+    // construction view: selecting a new point moves to n+1 bits
+    state.n = drawN;
+    cfg = P.positConfig(drawN, cfg.es);
+  }
+  setPattern(P.fromSigned(i, cfg));
+}
+
+function updateRingSelection() {
+  const svg = $("ring-svg");
+  const drawN = Number(svg.dataset.drawN);
+  const sel = $("ring-sel");
+  if (!sel) return;
+  if (cfg.n > RING_MAX) {
+    sel.setAttribute("cx", -100);
+    renderRingReadout(drawN);
+    return;
+  }
+  let i = P.toSigned(state.pattern, cfg);
+  if (drawN === cfg.n + 1) i *= 2;
+  const [x, y] = ringPos(i, drawN);
+  sel.setAttribute("cx", x.toFixed(2));
+  sel.setAttribute("cy", y.toFixed(2));
+  renderRingReadout(drawN);
+}
+
+function renderRingReadout(drawN) {
+  const host = $("ring-readout");
+  const dc = P.positConfig(drawN, cfg.es);
+  let i;
+  let label = "Selected";
+  if (ringHover !== null) {
+    i = ringHover;
+    label = "Pointing at";
+  } else if (cfg.n <= RING_MAX) {
+    i = P.toSigned(state.pattern, cfg) * (drawN === cfg.n + 1 ? 2 : 1);
+  } else {
+    host.replaceChildren();
+    return;
+  }
+  const p = P.fromSigned(i, dc);
+  const v = P.positValue(p, dc);
+  const rule = drawN > cfg.n ? P.constructionRule(p, dc) : null;
+  host.replaceChildren(
+    ...[h("div", { class: "eyebrow" }, `${label} · pattern ${i < 0 ? "−" : ""}${Math.abs(i)} as a signed integer`),
+    positRows(p, dc, null, drawN > 10 ? "compact" : "normal").rows.at(-1),
+    h("div", { class: "value-big" }, exactAndDecimal(v)),
+    rule && rule !== "kept" ? h("div", { class: "note" }, `Added by a new ${rule} bit.`) : null].filter(Boolean),
+  );
+}
+
+$("ring-svg").addEventListener("keydown", (e) => {
+  if (cfg.n > RING_MAX) return;
+  const drawN = Number($("ring-svg").dataset.drawN);
+  const stepMap = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  if (!(e.key in stepMap)) return;
+  e.preventDefault();
+  const dc = P.positConfig(drawN, cfg.es);
+  let i = P.toSigned(state.pattern, cfg) * (drawN === cfg.n + 1 ? 2 : 1);
+  i += stepMap[e.key];
+  const half = 2 ** (drawN - 1);
+  if (i >= half) i -= 2 * half;
+  if (i < -half) i += 2 * half;
+  selectRingIndex(i, drawN);
+  void dc;
+});
+$("construct-btn").addEventListener("click", () => {
+  ringConstruct = !ringConstruct;
+  renderRing();
+});
+$("construct-apply").addEventListener("click", () => {
+  ringConstruct = false;
+  setConfig(Math.min(cfg.n, RING_MAX) + 1, cfg.es);
+});
+
+// Accuracy chart -------------------------------------------------------
+function positiveLog2s(kind, conf) {
+  const out = [];
+  if (kind === "posit") {
+    const max = Number(P.maxposPattern(conf));
+    for (let p = 1; p <= max; p++) out.push(P.log2Abs(P.positValue(BigInt(p), conf)));
+  } else {
+    const top = (2 ** conf.we - 1) * 2 ** conf.wf; // first inf pattern
+    for (let p = 1; p < top; p++) out.push(P.log2Abs(P.floatValue(BigInt(p), conf)));
+  }
+  return out;
+}
+function accuracyPoints(l2s) {
+  // worst-case decimal accuracy at the geometric midpoint of each gap
+  const pts = [];
+  for (let i = 0; i + 1 < l2s.length; i++) {
+    const half = (l2s[i + 1] - l2s[i]) / 2;
+    pts.push([(l2s[i] + half) * P.LOG10_2, P.decimalAccuracy(half, 0)]);
+  }
+  return pts;
+}
+function renderAccuracy() {
+  const nn = Math.min(cfg.n, RING_MAX);
+  const pc = P.positConfig(nn, cfg.es);
+  const fc = P.floatConfigForWidth(nn);
+  const series = [{ name: `Posit (${nn}, ${cfg.es})`, color: "var(--s-posit)", pts: accuracyPoints(positiveLog2s("posit", pc)) }];
+  if (fc) series.push({ name: `Float (${fc.we}, ${fc.wf})`, color: "var(--s-float)", pts: accuracyPoints(positiveLog2s("float", fc)) });
+  const all = series.flatMap((x) => x.pts);
+  let x0 = Math.floor(Math.min(...all.map((p) => p[0])));
+  let x1 = Math.ceil(Math.max(...all.map((p) => p[0])));
+  const y1 = Math.max(1, Math.ceil(Math.max(...all.map((p) => p[1])) * 2) / 2);
+  const y0 = Math.min(0, Math.floor(Math.min(...all.map((p) => p[1]))));
+  const W = 720, H = 300, L = 48, R = 16, T = 16, B = 40;
+  const X = (x) => L + ((x - x0) / (x1 - x0)) * (W - L - R);
+  const Y = (y) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
+  const svg = $("acc-chart");
+  svg.replaceChildren();
+  // grid
+  const span = x1 - x0;
+  const xstep = span > 120 ? 40 : span > 60 ? 20 : span > 24 ? 5 : span > 10 ? 2 : 1;
+  for (let x = Math.ceil(x0 / xstep) * xstep; x <= x1; x += xstep) {
+    svg.append(s("line", { x1: X(x), x2: X(x), y1: T, y2: H - B, class: "grid" }));
+    svg.append(s("text", { x: X(x), y: H - B + 16, "text-anchor": "middle" }, x === 0 ? "1" : "10" + sup(x)));
+  }
+  const ystep = y1 - y0 > 4 ? 1 : 0.5;
+  for (let y = y0; y <= y1 + 1e-9; y += ystep) {
+    svg.append(s("line", { x1: L, x2: W - R, y1: Y(y), y2: Y(y), class: "grid" }));
+    svg.append(s("text", { x: L - 8, y: Y(y) + 4, "text-anchor": "end" }, String(y)));
+  }
+  svg.append(s("line", { x1: L, x2: W - R, y1: Y(y0), y2: Y(y0), class: "axis" }));
+  svg.append(s("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", class: "axis-title" }, "Magnitude (log scale)"));
+  svg.append(s("text", { x: 12, y: T + (H - T - B) / 2, "text-anchor": "middle", class: "axis-title", transform: `rotate(-90 12 ${T + (H - T - B) / 2})` }, "Decimals of accuracy"));
+  for (const se of series) {
+    // step line
+    let d = "";
+    se.pts.forEach(([x, y], i) => {
+      d += (i ? "L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1);
+    });
+    svg.append(s("path", { d, fill: "none", stroke: se.color, "stroke-width": 2, "stroke-linejoin": "round" }));
+  }
+  $("acc-legend").replaceChildren(...series.map((se) => h("span", { class: "sw" }, h("span", { class: "linekey", style: `--c: ${se.color}` }), se.name)));
+  const range = (pts) => (pts.at(-1)[0] - pts[0][0]);
+  const peak = (pts) => Math.max(...pts.map((p) => p[1]));
+  const pr = P.dynamicRange(pc);
+  let txt = `The posit spans ${pr.toFixed(1)} decades with accuracy peaking at ${peak(series[0].pts).toFixed(1)} decimals near 1 and tapering evenly toward both ends.`;
+  if (fc) {
+    const fr = (P.log2Abs(P.floatMaxFinite(fc)) - P.log2Abs(P.floatMinSubnormal(fc))) * P.LOG10_2;
+    txt += ` The float spans ${fr.toFixed(1)} decades; its accuracy is flat across the normal range, slopes down through the subnormals on the left, and stops abruptly at its largest value on the right.`;
+  }
+  $("acc-summary").textContent = txt + " Accuracy is the paper's measure: −log10 of the worst-case relative gap, in decades, between neighboring values.";
+  svg.setAttribute("aria-label", txt);
+  void range;
+}
+
+// =====================================================================
+// Arithmetic walkthrough
+// =====================================================================
+let arith = { op: "mul", a: "3", b: "1.5", stepShown: 0, result: null };
+
+const PRESETS = [
+  { label: "Exact product", op: "mul", a: "3", b: "1.5" },
+  { label: "Rounded sum", op: "add", a: "3.3", b: "0.07" },
+  { label: "Cancellation", op: "add", a: "1.25", b: "-1.1875" },
+  { label: "maxpos × maxpos", op: "mul", a: "maxpos", b: "maxpos" },
+  { label: "minpos × minpos", op: "mul", a: "minpos", b: "minpos" },
+  { label: "x × 0", op: "mul", a: "7", b: "0" },
+  { label: "∞ × 0", op: "mul", a: "inf", b: "0" },
+];
+function parseOperand(t) {
+  const tt = t.trim().toLowerCase();
+  if (tt === "maxpos") return P.maxpos(cfg);
+  if (tt === "minpos") return P.minpos(cfg);
+  if (tt === "-maxpos") return P.negate(P.maxpos(cfg));
+  return P.parseValue(t);
+}
+function toPosit(v) {
+  if (v.kind === "inf") return P.infPattern(cfg);
+  return P.encodePosit(v, cfg);
+}
+function binSig(sig, fs) {
+  const str = sig.toString(2);
+  if (fs <= 0) return str;
+  const intLen = str.length - fs;
+  if (intLen <= 0) return "0." + "0".repeat(-intLen) + str;
+  return str.slice(0, intLen) + "." + str.slice(intLen);
+}
+function runArith() {
+  const va = parseOperand($("op-a").value);
+  const vb = parseOperand($("op-b").value);
+  if (!va || !vb || va.kind === "nan" || vb.kind === "nan") {
+    $("steps").replaceChildren(h("li", {}, h("div", { class: "step-body" }, "Enter two numbers, such as 3, -0.5, 1/3, 2^-8, inf, maxpos or minpos.")));
+    arith.result = null;
+    return;
+  }
+  const pa = toPosit(va);
+  const pb = toPosit(vb);
+  arith.result = P.positOp(arith.op, pa, pb, cfg);
+  arith.inputs = { va, vb };
+  arith.stepShown = 1;
+  renderSteps();
+}
+
+function operandStep(name, d, input, c) {
+  const body = h("div", { class: "step-body" });
+  body.append(h("div", { class: "step-title" }, `Decode ${name}`));
+  body.append(h("div", { class: "bitrow-scroll" }, positRows(d.pattern, c, null, c.n > 16 ? "compact" : "normal").rows.at(-1)));
+  if (d.kind !== "num") {
+    body.append(h("div", {}, d.kind === "zero" ? "Exactly 0." : "±∞ (NaR)."));
+    return body;
+  }
+  const rounded = input && input.kind === "num" && !P.eq(input, d.value);
+  body.append(
+    h(
+      "div",
+      { class: "binline" },
+      `${d.neg ? "−" : "+"} ${d.fracBits ? "1." + P.patternBits(d.f, d.fracBits) : "1"} × 2^${d.scale}` +
+        `      scale = k·2^es + e = ${d.k}·${1 << c.es} + ${d.e} = ${d.scale}`,
+    ),
+  );
+  body.append(h("div", { class: "note" }, `= ${exact(d.value)}${rounded ? `  (your ${fmt(input)} was rounded to the nearest posit first)` : ""}`));
+  return body;
+}
+
+function errorText(ex, got) {
+  const err = P.relError(ex, got);
+  if (err === 0) return "No error.";
+  if (err < 0.5) return `Relative error ${(err * 100).toPrecision(3)}%.`;
+  const ratio = Math.pow(2, Math.abs(P.log2Abs(ex) - P.log2Abs(got)));
+  return `Off by a factor of ${ratio < 1e6 ? Math.round(ratio).toLocaleString() : ratio.toExponential(2)}, a loss of ${Math.log10(ratio).toFixed(1)} decimals.`;
+}
+
+function roundingStep(res) {
+  const body = h("div", { class: "step-body" });
+  const r = res.rounding;
+  body.append(h("div", { class: "step-title" }, "Round back to a posit"));
+  const ex = res.exact;
+  const svgW = 640, svgH = 110;
+  const svg = s("svg", { viewBox: `0 0 ${svgW} ${svgH}`, class: "chart", role: "img" });
+  const line = (x1, x2) => s("line", { x1, x2, y1: 50, y2: 50, stroke: "var(--ink-3)", "stroke-width": 2 });
+  const tick = (x, label, sub, color = "var(--ink)", big = false) => [
+    s("circle", { cx: x, cy: 50, r: big ? 7 : 5, fill: color }),
+    s("text", { x, y: 28, "text-anchor": "middle", style: `fill: ${color}; font-family: var(--font-mono); font-size: 13px; font-weight: 600` }, label),
+    sub ? s("text", { x, y: 80, "text-anchor": "middle", style: "font-size: 12px" }, sub) : null,
+  ];
+  let text = "";
+  if (r.decision === "exact" || r.decision === "zero") {
+    svg.append(line(60, 580), ...tick(320, exact(res.value), "exact result is a posit", "var(--accent)", true));
+    text = "The exact result is already a posit, so nothing is lost.";
+  } else if (r.decision === "saturate-max" || r.decision === "saturate-min") {
+    const max = r.decision === "saturate-max";
+    svg.append(line(60, 580));
+    svg.append(...tick(max ? 200 : 440, fmt(res.value, 4), max ? "maxpos (chosen)" : "minpos (chosen)", "var(--accent)", true));
+    svg.append(...tick(max ? 470 : 170, fmt(ex, 4), "exact result", "var(--f-sign)"));
+    svg.append(s("text", { x: max ? 600 : 40, y: 54, "text-anchor": "middle", style: "font-size: 13px" }, max ? "±∞" : "0"));
+    text = max
+      ? "The exact result is beyond maxpos. Posits never round a finite result to ∞: it saturates at maxpos, so later operations still get a real number."
+      : "The exact result is below minpos. Posits never round a nonzero result to 0: it saturates at minpos, so the sign and rough size survive.";
+  } else if (r.decision === "nearest" || r.decision === "tie-even") {
+    const lo = P.positValue(r.lo, cfg);
+    const hi = P.positValue(r.hi, cfg);
+    let a = lo, b = hi;
+    if (P.cmp(a, b) > 0) [a, b] = [b, a];
+    // place exact proportionally between a and b
+    const span = P.addExact(b, P.negate(a));
+    const off = P.addExact(ex, P.negate(a));
+    const frac = Math.pow(2, P.log2Abs(off) - P.log2Abs(span));
+    const xa = 120, xb = 520;
+    const xe = xa + frac * (xb - xa);
+    const chosenIsA = P.eq(res.value, a);
+    svg.append(line(60, 580));
+    svg.append(s("line", { x1: (xa + xb) / 2, x2: (xa + xb) / 2, y1: 40, y2: 60, stroke: "var(--ink-3)", "stroke-dasharray": "3 3" }));
+    svg.append(s("text", { x: (xa + xb) / 2, y: 100, "text-anchor": "middle", style: "font-size: 11px" }, "midpoint"));
+    svg.append(...tick(xa, fmt(a, 6), chosenIsA ? "chosen" : "", chosenIsA ? "var(--accent)" : "var(--ink-3)", chosenIsA));
+    svg.append(...tick(xb, fmt(b, 6), !chosenIsA ? "chosen" : "", !chosenIsA ? "var(--accent)" : "var(--ink-3)", !chosenIsA));
+    svg.append(s("line", { x1: xe, x2: xe, y1: 36, y2: 64, stroke: "var(--f-sign)", "stroke-width": 3 }));
+    svg.append(s("text", { x: xe, y: 80, "text-anchor": "middle", style: "fill: var(--f-sign); font-size: 12px; font-weight: 600" }, "exact"));
+    text =
+      r.decision === "tie-even"
+        ? "The exact result is exactly halfway, so it goes to the neighbor whose pattern ends in 0."
+        : "The exact result falls between two posits and goes to the nearer one.";
+  } else {
+    svg.append(line(60, 580), ...tick(320, "±∞", "", "var(--o-nan)", true));
+  }
+  if (res.special === "inf-times-zero" || res.special === "inf-plus-inf") {
+    text = res.special === "inf-times-zero"
+      ? "∞ × 0 has no meaningful value. Floats return NaN; a posit system returns NaR (the ±∞ pattern) and the paper says the calculation should be interrupted, since a NaN means the program is not finished."
+      : "∞ + ∞ is undefined for an unsigned infinity, so the result is NaR.";
+  } else if (res.special === "inf") {
+    text = "Any finite value combined with ±∞ gives ±∞.";
+  }
+  body.append(svg);
+  const err = P.relError(ex, res.value);
+  body.append(h("div", {}, text));
+  if (res.rounding.unrounded && r.decision !== "exact") {
+    const avail = cfg.n - 1;
+    const u = res.rounding.unrounded;
+    body.append(h("div", { class: "binline" }, `unrounded magnitude bits  ${u.slice(0, avail)}|${u.slice(avail, avail + 24)}${u.length > avail + 24 ? "…" : ""}`));
+  }
+  body.append(
+    h("div", { class: "bitrow-scroll" }, positRows(res.pattern, cfg, null, cfg.n > 16 ? "compact" : "normal").rows.at(-1)),
+    h("div", { class: "value-big" }, `= ${res.value.kind === "num" ? exact(res.value) : fmt(res.value)}`),
+    ex.kind === "num" ? h("div", { class: "note" }, `Exact answer ${exact(ex)}. ${errorText(ex, res.value)}`) : null,
+  );
+  return body;
+}
+
+function buildSteps(res) {
+  const steps = [];
+  const { va, vb } = arith.inputs;
+  steps.push(operandStep("a", res.a, va, cfg));
+  steps.push(operandStep("b", res.b, vb, cfg));
+  const st = res.steps;
+  if (st && st.kind === "mul") {
+    steps.push(h("div", { class: "step-body" }, h("div", { class: "step-title" }, "Combine signs and add scales"), h("div", { class: "binline" }, `sign: ${res.a.neg ? "−" : "+"} × ${res.b.neg ? "−" : "+"} = ${st.neg ? "−" : "+"}\nscale: ${res.a.scale} + ${res.b.scale} = ${st.scaleSum}`), h("div", { class: "note" }, "Multiplying powers of two adds their exponents. In hardware this is a small integer addition.")));
+    const sa = binSig(st.sigA.sig, st.sigA.fs);
+    const sb = binSig(st.sigB.sig, st.sigB.fs);
+    const prod = binSig(st.product, st.productFs);
+    const w = Math.max(sa.length, sb.length, prod.length) + 2;
+    steps.push(h("div", { class: "step-body" }, h("div", { class: "step-title" }, "Multiply significands exactly"), h("div", { class: "binline" }, `  ${sa.padStart(w)}\n× ${sb.padStart(w)}\n= ${prod.padStart(w)}`), h("div", { class: "note" }, `Integer multiply of ${st.sigA.sig} × ${st.sigB.sig} = ${st.product}, with ${st.productFs} bits after the point. No rounding yet.`)));
+    steps.push(
+      h(
+        "div",
+        { class: "step-body" },
+        h("div", { class: "step-title" }, "Normalize"),
+        h("div", { class: "binline" }, st.carry ? `${prod} ≥ 2, so shift right one place: scale ${st.scaleSum} + 1 = ${st.scale}` : `${prod} is already in [1, 2): scale stays ${st.scale}`),
+        h("div", { class: "note" }, `Exact product = ${exact(res.exact)}. The scale ${st.scale} is split into a regime k = ⌊${st.scale}/${1 << cfg.es}⌋ and an exponent e for encoding.`),
+      ),
+    );
+  } else if (st && st.kind === "add") {
+    const bigS = binSig(st.bigAligned, st.F);
+    const smallS = binSig(st.smallAligned, st.F);
+    const w = Math.max(bigS.length, smallS.length) + 1;
+    steps.push(h("div", { class: "step-body" }, h("div", { class: "step-title" }, "Align to the larger scale"), h("div", { class: "binline" }, `larger:  ${bigS.padStart(w)}  × 2^${st.big.scale}\nsmaller: ${smallS.padStart(w)}  × 2^${st.big.scale}   (shifted right ${st.shift})`), h("div", { class: "note" }, `The smaller operand's significand moves ${st.shift} place${st.shift === 1 ? "" : "s"} right so both share the scale 2^${st.big.scale}. Every shifted-out bit is kept: nothing is rounded yet.`)));
+    const sum = st.sumMag === 0n ? "0" : binSig(st.sumMag, st.F);
+    steps.push(h("div", { class: "step-body" }, h("div", { class: "step-title" }, st.subtract ? "Subtract (signs differ)" : "Add (signs match)"), h("div", { class: "binline" }, `  ${bigS.padStart(w)}\n${st.subtract ? "−" : "+"} ${smallS.padStart(w)}\n= ${sum.padStart(w)}`), h("div", { class: "note" }, `Sign of the result: ${st.big.neg ? "−" : "+"} (from the larger operand).`)));
+    steps.push(
+      h(
+        "div",
+        { class: "step-body" },
+        h("div", { class: "step-title" }, "Normalize"),
+        h(
+          "div",
+          { class: "binline" },
+          st.sumMag === 0n
+            ? "The operands cancel exactly: the result is 0."
+            : st.scale < st.big.scale
+              ? `Leading bits cancelled: shift left ${st.big.scale - st.scale}, scale ${st.big.scale} → ${st.scale}`
+              : st.scale > st.big.scale
+                ? `Carry out: shift right 1, scale ${st.big.scale} → ${st.scale}`
+                : `Already in [1, 2): scale stays ${st.scale}`,
+        ),
+        h("div", { class: "note" }, `Exact sum = ${exact(res.exact)}.`),
+      ),
+    );
+  } else {
+    const msg = res.special === "zero" ? "One operand is 0, so the result follows directly." : "An operand is ±∞, so special rules apply.";
+    steps.push(h("div", { class: "step-body" }, h("div", { class: "step-title" }, "Special case"), h("div", {}, msg)));
+  }
+  steps.push(roundingStep(res));
+  return steps;
+}
+
+function renderSteps() {
+  const res = arith.result;
+  const list = $("steps");
+  $("op-add").setAttribute("aria-pressed", String(arith.op === "add"));
+  $("op-mul").setAttribute("aria-pressed", String(arith.op === "mul"));
+  if (!res) return;
+  const steps = buildSteps(res);
+  arith.total = steps.length;
+  arith.stepShown = Math.min(Math.max(arith.stepShown, 1), steps.length);
+  $("op-title").textContent = `${fmt(res.a.value)} ${arith.op === "mul" ? "×" : "+"} ${fmt(res.b.value)} with n = ${cfg.n}, es = ${cfg.es}`;
+  list.replaceChildren(...steps.slice(0, arith.stepShown).map((body, i) => h("li", { class: i === arith.stepShown - 1 ? "current" : "" }, body)));
+  $("step-prev").disabled = arith.stepShown <= 1;
+  $("step-next").disabled = arith.stepShown >= steps.length;
+  $("step-all").disabled = arith.stepShown >= steps.length;
+  $("step-next").textContent = arith.stepShown >= steps.length ? "Done" : `Next step (${arith.stepShown + 1}/${steps.length})`;
+}
+
+function renderPresets() {
+  $("presets").replaceChildren(
+    ...PRESETS.map((pr) =>
+      h("button", {
+        class: "btn",
+        onclick: () => {
+          arith.op = pr.op;
+          $("op-a").value = pr.a;
+          $("op-b").value = pr.b;
+          runArith();
+        },
+      }, pr.label),
+    ),
+  );
+}
+$("op-add").addEventListener("click", () => { arith.op = "add"; runArith(); });
+$("op-mul").addEventListener("click", () => { arith.op = "mul"; runArith(); });
+$("op-go").addEventListener("click", runArith);
+for (const id of ["op-a", "op-b"]) $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") runArith(); });
+$("step-next").addEventListener("click", () => { arith.stepShown++; renderSteps(); });
+$("step-prev").addEventListener("click", () => { arith.stepShown--; renderSteps(); });
+$("step-all").addEventListener("click", () => { arith.stepShown = arith.total; renderSteps(); });
+
+// =====================================================================
+// Sigmoid
+// =====================================================================
+const SIG = P.positConfig(8, 0);
+let sigLast = null;
+function renderSigmoid(animate = false) {
+  const i = Number($("sig-range").value);
+  const p = P.fromSigned(i, SIG);
+  const x = P.positValue(p, SIG);
+  const { flipped, shifted } = P.fastSigmoidPattern(p, SIG);
+  const y = P.positValue(shifted, SIG);
+  $("sig-x").textContent = `${fmt(x)}   (pattern ${P.patternBits(p, 8)})`;
+  const rows = $("sig-rows");
+  const fb = P.patternBits(flipped, 8);
+  const sb = P.patternBits(shifted, 8);
+  const shiftRoles = ["shiftin", "shiftin", "sign", ...Array(5).fill("plain")];
+  const shiftedRow = bitRow(sb, shiftRoles, { size: "normal", describe: "shifted bits" });
+  if (animate) shiftedRow.classList.add("shift-anim");
+  const outRow = positRows(shifted, SIG, null, "normal").rows.at(-1);
+  const line = (label, el) => h("div", { class: "sig-row" }, h("span", { class: "small muted" }, label), h("div", { class: "bitrow-scroll" }, el));
+  rows.replaceChildren(
+    line("Input x", positRows(p, SIG, null, "normal").rows[0]),
+    line("1. Flip the sign bit", bitRow(fb, ["sign", ...Array(7).fill("plain")], { describe: "flipped bits" })),
+    line("2. Shift right 2", shiftedRow),
+    line("Read as a posit", outRow),
+  );
+  const xn = P.toNumber(x);
+  const logistic = 1 / (1 + Math.exp(-xn));
+  const kv = $("sig-kv");
+  kv.replaceChildren();
+  const add = (k, v) => kv.append(h("dt", {}, k), h("dd", {}, v));
+  add("Posit sigmoid", `${exact(y)} = ${fmt(y)}`);
+  add("1/(1 + e⁻ˣ)", Number.isFinite(xn) ? logistic.toPrecision(6) : "—");
+  add("Difference", Number.isFinite(xn) ? (P.toNumber(y) - logistic).toPrecision(3) : "—");
+  {
+    // move the marker on the chart
+    const m = document.getElementById("sig-marker");
+    if (m && Number.isFinite(xn)) {
+      m.setAttribute("cx", SIGX(xn));
+      m.setAttribute("cy", SIGY(P.toNumber(y)));
+    }
+  }
+  sigLast = i;
+}
+const SIGDIM = { W: 520, H: 320, L: 44, R: 16, T: 16, B: 40, x0: -8, x1: 8 };
+const SIGX = (x) => SIGDIM.L + ((Math.max(SIGDIM.x0, Math.min(SIGDIM.x1, x)) - SIGDIM.x0) / (SIGDIM.x1 - SIGDIM.x0)) * (SIGDIM.W - SIGDIM.L - SIGDIM.R);
+const SIGY = (y) => SIGDIM.T + (1 - y) * (SIGDIM.H - SIGDIM.T - SIGDIM.B);
+function renderSigmoidChart() {
+  const svg = $("sig-chart");
+  const { W, H, L, R, T, B, x0, x1 } = SIGDIM;
+  svg.replaceChildren();
+  for (let x = x0; x <= x1; x += 2) {
+    svg.append(s("line", { x1: SIGX(x), x2: SIGX(x), y1: T, y2: H - B, class: "grid" }));
+    svg.append(s("text", { x: SIGX(x), y: H - B + 16, "text-anchor": "middle" }, String(x).replace("-", "−")));
+  }
+  for (let y = 0; y <= 1.0001; y += 0.25) {
+    svg.append(s("line", { x1: L, x2: W - R, y1: SIGY(y), y2: SIGY(y), class: "grid" }));
+    svg.append(s("text", { x: L - 8, y: SIGY(y) + 4, "text-anchor": "end" }, String(y)));
+  }
+  svg.append(s("text", { x: (L + W - R) / 2, y: H - 6, "text-anchor": "middle", class: "axis-title" }, "x"));
+  // logistic curve
+  let d = "";
+  for (let k = 0; k <= 200; k++) {
+    const x = x0 + ((x1 - x0) * k) / 200;
+    d += (k ? "L" : "M") + SIGX(x).toFixed(1) + " " + SIGY(1 / (1 + Math.exp(-x))).toFixed(1);
+  }
+  svg.append(s("path", { d, fill: "none", stroke: "var(--s-logistic)", "stroke-width": 2 }));
+  // posit sigmoid as a step function over every 8-bit input in range
+  let maxErr = 0;
+  const pts = [];
+  for (let i = -127; i <= 127; i++) {
+    const p = P.fromSigned(i, SIG);
+    const xn = P.toNumber(P.positValue(p, SIG));
+    const yn = P.toNumber(P.positValue(P.fastSigmoidPattern(p, SIG).shifted, SIG));
+    maxErr = Math.max(maxErr, Math.abs(yn - 1 / (1 + Math.exp(-xn))));
+    if (xn >= x0 && xn <= x1) pts.push([xn, yn]);
+  }
+  let pd = "";
+  pts.forEach(([x, y], k) => {
+    pd += (k ? "L" : "M") + SIGX(x).toFixed(1) + " " + SIGY(y).toFixed(1);
+  });
+  svg.append(s("path", { d: pd, fill: "none", stroke: "var(--s-posit)", "stroke-width": 2 }));
+  for (const [x, y] of pts) svg.append(s("circle", { cx: SIGX(x).toFixed(1), cy: SIGY(y).toFixed(1), r: 2.2, fill: "var(--s-posit)" }));
+  svg.append(s("circle", { id: "sig-marker", r: 7, cx: -20, cy: -20, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }));
+  $("sig-legend").replaceChildren(
+    h("span", { class: "sw" }, h("span", { class: "linekey", style: "--c: var(--s-posit)" }), "Posit bit trick"),
+    h("span", { class: "sw" }, h("span", { class: "linekey", style: "--c: var(--s-logistic)" }), "1/(1 + e⁻ˣ)"),
+  );
+  const summary = `Across all 255 finite 8-bit inputs, the bit trick stays within ${maxErr.toFixed(3)} of the logistic function and has the same slope, 1/4, where it crosses 1/2 at x = 0. The plot shows inputs from −8 to 8; larger inputs give 0 or 1 to within one posit step.`;
+  $("sig-summary").textContent = summary;
+  svg.setAttribute("aria-label", summary);
+}
+$("sig-range").addEventListener("input", () => renderSigmoid(true));
+
+// =====================================================================
+// Exception comparison (closure plots)
+// =====================================================================
+const OUT_VARS = { exact: "--o-exact", rounded: "--o-rounded", overflow: "--o-overflow", underflow: "--o-underflow", nan: "--o-nan" };
+const OUT_LABEL = { exact: "Exact", rounded: "Rounded", overflow: "Overflow", underflow: "Underflow", nan: "NaN" };
+const closure = { op: "mul", cache: {}, cursor: { float: null, posit: null }, computing: false };
+
+function hexToRgb(hex) {
+  const v = hex.replace("#", "");
+  return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)];
+}
+function outcomeColors() {
+  const c = OUTCOMES_ORDER.map((o) => hexToRgb(cssVar(OUT_VARS[o])));
+  return { base: c, satOver: hexToRgb(cssVar("--o-sat-over")), satUnder: hexToRgb(cssVar("--o-sat-under")) };
+}
+const OUTCOMES_ORDER = P.OUTCOMES;
+
+async function computeClosure(op) {
+  const key = op;
+  if (closure.cache[key]) return closure.cache[key];
+  const res = { float: new Uint8Array(65536), posit: new Uint8Array(65536) };
+  $("cl-progress").hidden = false;
+  const total = 2 * 65536;
+  let done = 0;
+  const CH = 2048;
+  for (const fmtName of ["float", "posit"]) {
+    for (let start = 0; start < 65536; start += CH) {
+      P.closureChunk(fmtName, op, res[fmtName], start, start + CH);
+      done += CH;
+      if ((start / CH) % 4 === 3) {
+        $("cl-bar").style.width = ((100 * done) / total).toFixed(0) + "%";
+        $("cl-progress-text").textContent = `Computing ${op === "mul" ? "products" : "sums"}… ${Math.round((100 * done) / total)}%`;
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+    }
+  }
+  $("cl-progress").hidden = true;
+  closure.cache[key] = res;
+  return res;
+}
+
+function drawGrid(canvas, cells) {
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(256, 256);
+  const col = outcomeColors();
+  for (let i = 0; i < 65536; i++) {
+    const code = cells[i];
+    const o = code & 7;
+    let rgb = col.base[o];
+    if (code & 8) rgb = o === 2 ? col.satOver : col.satUnder;
+    img.data[i * 4] = rgb[0];
+    img.data[i * 4 + 1] = rgb[1];
+    img.data[i * 4 + 2] = rgb[2];
+    img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function drawCursor(name) {
+  for (const nm of ["float", "posit"]) {
+    const ov = $("ov-" + nm);
+    const ctx = ov.getContext("2d");
+    ctx.clearRect(0, 0, ov.width, ov.height);
+    const idx = closure.cursor[nm];
+    if (idx === null) continue;
+    const r = idx >> 8, c = idx & 255;
+    const k = ov.width / 256;
+    ctx.strokeStyle = cssVar("--accent");
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, (r + 0.5) * k); ctx.lineTo(ov.width, (r + 0.5) * k);
+    ctx.moveTo((c + 0.5) * k, 0); ctx.lineTo((c + 0.5) * k, ov.height);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.strokeRect(c * k - 3, r * k - 3, k + 6, k + 6);
+  }
+  void name;
+}
+
+function outcomeChip(o, saturated) {
+  return h("span", { class: "outcome-chip" }, h("span", { class: "swatch", style: `--c: var(${saturated ? (o === "overflow" ? "--o-sat-over" : "--o-sat-under") : OUT_VARS[o]})` }), OUT_LABEL[o] + (saturated ? " (saturated)" : ""));
+}
+
+function inspect(name, idx) {
+  closure.cursor = { float: null, posit: null };
+  closure.cursor[name] = idx;
+  drawCursor(name);
+  const host = $("cl-inspect");
+  const data = closure.cache[closure.op];
+  if (!data || idx === null) {
+    host.replaceChildren();
+    return;
+  }
+  const { pa, pb } = P.closureCellPatterns(idx, name);
+  const opSym = closure.op === "mul" ? "×" : "+";
+  const pc = P.CLOSURE_POSIT, fc = P.CLOSURE_FLOAT;
+  const describe = (fmtName, a, b) => {
+    const res = fmtName === "float" ? P.floatOp(closure.op, a, b, fc) : P.positOp(closure.op, a, b, pc);
+    const cls = P.classifyResult(res.exact, res.value, res.rounding.decision);
+    return { res, cls };
+  };
+  const t = h("table", { class: "data" });
+  t.append(h("tr", {}, h("th", {}, ""), h("th", {}, "Operands"), h("th", {}, "Exact"), h("th", {}, "Returned"), h("th", {}, "Outcome")));
+  const addRow = (label, fmtName, a, b, note) => {
+    const { res, cls } = describe(fmtName, a, b);
+    const va = (fmtName === "float" ? P.floatValue(a, fc) : P.positValue(a, pc));
+    const vb = (fmtName === "float" ? P.floatValue(b, fc) : P.positValue(b, pc));
+    t.append(h("tr", {}, h("td", {}, label, note ? h("div", { class: "note" }, note) : null), h("td", { class: "mono" }, `${fmt(va, 4)} ${opSym} ${fmt(vb, 4)}`), h("td", { class: "mono" }, fmt(res.exact, 5)), h("td", { class: "mono" }, fmt(res.value, 5)), h("td", {}, outcomeChip(cls.outcome, cls.saturated))));
+  };
+  if (name === "float") {
+    addRow("Float", "float", pa, pb);
+    const fa = P.floatValue(pa, fc), fb = P.floatValue(pb, fc);
+    if (fa.kind !== "nan" && fb.kind !== "nan") {
+      const toP = (v) => (v.kind === "inf" ? P.infPattern(pc) : P.encodePosit(v, pc));
+      const qa = toP(fa), qb = toP(fb);
+      const same = P.eq(P.positValue(qa, pc), fa.kind === "inf" ? P.UINF : fa) && P.eq(P.positValue(qb, pc), fb.kind === "inf" ? P.UINF : fb);
+      addRow("Posit, same operands", "posit", qa, qb, same ? null : "operands rounded to the nearest posit");
+    }
+  } else {
+    addRow("Posit", "posit", pa, pb);
+    const toF = (v) => P.encodeFloat(v.kind === "inf" ? { kind: "inf", neg: false } : v, fc);
+    const va = P.positValue(pa, pc), vb = P.positValue(pb, pc);
+    addRow("Float, same operands", "float", toF(va), toF(vb), "operands rounded to the nearest float");
+  }
+  host.replaceChildren(h("div", { class: "table-scroll" }, t));
+}
+
+function bindCanvas(name) {
+  const cv = $("cv-" + name);
+  const cellAt = (e) => {
+    const rect = cv.getBoundingClientRect();
+    const c = Math.floor(((e.clientX - rect.left) / rect.width) * 256);
+    const r = Math.floor(((e.clientY - rect.top) / rect.height) * 256);
+    if (c < 0 || c > 255 || r < 0 || r > 255) return null;
+    return r * 256 + c;
+  };
+  cv.addEventListener("pointermove", (e) => inspect(name, cellAt(e)));
+  cv.addEventListener("click", (e) => inspect(name, cellAt(e)));
+  cv.addEventListener("focus", () => {
+    if (closure.cursor[name] === null) inspect(name, 128 * 256 + 128 + 1);
+  });
+  cv.addEventListener("keydown", (e) => {
+    const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (!(e.key in moves)) return;
+    e.preventDefault();
+    let idx = closure.cursor[name] ?? 128 * 256 + 128;
+    const step = e.shiftKey ? 16 : 1;
+    let r = (idx >> 8) + moves[e.key][0] * step;
+    let c = (idx & 255) + moves[e.key][1] * step;
+    r = Math.max(0, Math.min(255, r));
+    c = Math.max(0, Math.min(255, c));
+    inspect(name, r * 256 + c);
+  });
+}
+
+async function renderClosure() {
+  $("cl-mul").setAttribute("aria-pressed", String(closure.op === "mul"));
+  $("cl-add").setAttribute("aria-pressed", String(closure.op === "add"));
+  if (closure.computing) return;
+  closure.computing = true;
+  const op = closure.op;
+  const data = await computeClosure(op);
+  closure.computing = false;
+  if (closure.op !== op) return renderClosure(); // the reader switched while computing
+  drawGrid($("cv-float"), data.float);
+  drawGrid($("cv-posit"), data.posit);
+  const fc = P.closureCounts(data.float);
+  const pcnt = P.closureCounts(data.posit);
+  const t = $("cl-counts");
+  const pct = (x) => ((100 * x) / 65536).toFixed(x > 0 && x < 66 ? 3 : 1) + "%";
+  t.replaceChildren(h("tr", {}, h("th", {}, "Outcome"), h("th", { class: "num" }, "Float"), h("th", { class: "num" }, "Posit")));
+  for (const o of P.OUTCOMES) {
+    const note = o === "overflow" || o === "underflow" ? (pcnt[o] ? ` all saturated at ${o === "overflow" ? "maxpos" : "minpos"}` : "") : "";
+    t.append(h("tr", {}, h("td", {}, outcomeChip(o, false)), h("td", { class: "num" }, `${fc[o].toLocaleString()} · ${pct(fc[o])}`), h("td", { class: "num" }, `${pcnt[o].toLocaleString()} · ${pct(pcnt[o])}`, note ? h("div", { class: "note", style: "font-family: var(--font-text)" }, note) : null)));
+  }
+  $("cl-count-h").textContent = `Results by outcome, ${closure.op === "mul" ? "multiplication" : "addition"} (65,536 each)`;
+  const ovF = fc.overflow + fc.underflow;
+  const ovP = pcnt.overflow + pcnt.underflow;
+  for (const nm of ["float", "posit"]) {
+    const cnt = nm === "float" ? fc : pcnt;
+    $("cv-" + nm).setAttribute("aria-label", `${nm === "float" ? "Float" : "Posit"} ${closure.op === "mul" ? "multiplication" : "addition"} closure plot: ${pct(cnt.exact)} exact, ${pct(cnt.rounded)} rounded, ${pct(cnt.overflow)} overflow, ${pct(cnt.underflow)} underflow, ${pct(cnt.nan)} NaN. Use arrow keys to inspect cells.`);
+  }
+  void ovF; void ovP;
+  if (closure.cursor.float !== null) inspect("float", closure.cursor.float);
+  else if (closure.cursor.posit !== null) inspect("posit", closure.cursor.posit);
+  else {
+    // start on a float overflow cell so the inspection panel shows something useful
+    const i = data.float.findIndex((code, k) => (code & 7) === 2 && (k & 255) > 200 && (k >> 8) > 200);
+    inspect("float", i >= 0 ? i : 0);
+  }
+}
+
+function renderClosureStatic() {
+  $("cl-legend").replaceChildren(
+    ...P.OUTCOMES.map((o) => h("span", { class: "sw" }, h("span", { class: "swatch", style: `--c: var(${OUT_VARS[o]})` }), OUT_LABEL[o])),
+    h("span", { class: "sw" }, h("span", { class: "swatch", style: "--c: var(--o-sat-over)" }), "Saturated at maxpos"),
+    h("span", { class: "sw" }, h("span", { class: "swatch", style: "--c: var(--o-sat-under)" }), "Saturated at minpos"),
+  );
+  const defs = $("cl-defs");
+  const d = (k, v) => defs.append(h("dt", {}, outcomeChip(k, false)), h("dd", { style: "font-family: var(--font-text)" }, v));
+  d("exact", "The format returns the exact answer.");
+  d("rounded", "A finite, nonzero answer is replaced by a nearby value.");
+  d("overflow", "A finite answer becomes ±∞ (floats), or is clamped to ±maxpos (posits, lighter shade).");
+  d("underflow", "A nonzero answer becomes 0 (floats), or is clamped to ±minpos (posits, lighter shade).");
+  d("nan", "The answer is undefined: a NaN operand, ∞ − ∞, or ∞ × 0 for floats; only ∞ × 0 (and ∞ + ∞) for posits.");
+}
+$("cl-mul").addEventListener("click", () => { closure.op = "mul"; renderClosure(); });
+$("cl-add").addEventListener("click", () => { closure.op = "add"; renderClosure(); });
+bindCanvas("float");
+bindCanvas("posit");
+
+function redrawThemeCanvases() {
+  const data = closure.cache[closure.op];
+  if (!data) return;
+  drawGrid($("cv-float"), data.float);
+  drawGrid($("cv-posit"), data.posit);
+  drawCursor();
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawThemeCanvases);
+new MutationObserver(redrawThemeCanvases).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+// =====================================================================
+// Header, input, navigation
+// =====================================================================
+$("n-dec").addEventListener("click", () => setConfig(state.n - 1, state.es));
+$("n-inc").addEventListener("click", () => setConfig(state.n + 1, state.es));
+$("es-dec").addEventListener("click", () => setConfig(state.n, state.es - 1));
+$("es-inc").addEventListener("click", () => setConfig(state.n, state.es + 1));
+$("pat-prev").addEventListener("click", () => setPattern(state.pattern - 1n));
+$("pat-next").addEventListener("click", () => setPattern(state.pattern + 1n));
+$("paper-ex").addEventListener("click", () => {
+  state.n = 16;
+  state.es = 3;
+  cfg = P.positConfig(16, 3);
+  $("num-in").value = "477/134217728";
+  setPattern(BigInt("0b0000110111011101"));
+  $("num-msg").textContent = "Figure 5 of the paper: 16 bits with es = 3, so useed = 256.";
+});
+function applyTyped() {
+  const v = P.parseValue($("num-in").value);
+  const msg = $("num-msg");
+  if (!v || v.kind === "nan") {
+    msg.textContent = "Could not read that number. Try 3.14159, -0.001, 1/3, 2^-10 or inf.";
+    return;
+  }
+  const r = P.roundToPosit(v, cfg);
+  setPattern(v.kind === "inf" ? P.infPattern(cfg) : r.pattern, v);
+  if (v.kind === "num") {
+    const err = P.relError(v, r.value);
+    const why = { "saturate-max": " It is larger than maxpos, so it saturates there instead of overflowing.", "saturate-min": " It is smaller than minpos, so it saturates there instead of underflowing to 0.", "tie-even": " It was exactly halfway, so it went to the pattern ending in 0." }[r.decision] ?? "";
+    msg.textContent = err === 0 ? `${$("num-in").value} is exactly a posit.` : `${$("num-in").value} rounds to ${fmt(r.value)}, a relative error of ${(err * 100).toPrecision(3)}%.${why}`;
+  } else msg.textContent = "";
+}
+$("num-go").addEventListener("click", applyTyped);
+$("num-in").addEventListener("keydown", (e) => { if (e.key === "Enter") applyTyped(); });
+
+// scroll spy
+const navLinks = [...document.querySelectorAll("nav.sections a")];
+const spy = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        for (const a of navLinks) a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + e.target.id));
+      }
+    }
+  },
+  { rootMargin: "-30% 0px -60% 0px" },
+);
+document.querySelectorAll("main > section").forEach((sec) => spy.observe(sec));
+for (const a of navLinks) {
+  a.addEventListener("click", () => {
+    for (const b of navLinks) b.setAttribute("aria-current", String(b === a));
+  });
+}
+
+// =====================================================================
+// Render all
+// =====================================================================
+let lastAccKey = "";
+function renderAll() {
+  $("n-out").textContent = state.n;
+  $("es-out").textContent = state.es;
+  $("n-dec").disabled = state.n <= 2;
+  $("n-inc").disabled = state.n >= 32;
+  $("es-dec").disabled = state.es <= 0;
+  $("es-inc").disabled = state.es >= 4;
+  renderIntro();
+  renderAnatomy();
+  renderFloat();
+  renderDiffs();
+  renderRing();
+  const accKey = `${Math.min(cfg.n, RING_MAX)},${cfg.es}`;
+  if (accKey !== lastAccKey) {
+    renderAccuracy();
+    lastAccKey = accKey;
+  }
+  if (arith.result) runArithKeepStep();
+}
+function runArithKeepStep() {
+  const keep = arith.stepShown;
+  runArith();
+  arith.stepShown = keep;
+  renderSteps();
+}
+
+// boot
+$("field-legend").replaceChildren(...legendFields());
+state.input = P.parseValue("3.14159");
+state.pattern = P.encodePosit(state.input, cfg);
+$("num-msg").textContent = `3.14159 rounds to ${fmt(P.positValue(state.pattern, cfg))}.`;
+renderPresets();
+renderAll();
+runArith();
+renderSigmoidChart();
+renderSigmoid();
+renderClosureStatic();
+renderClosure();
+</script>

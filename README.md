@@ -14,3 +14,7 @@ Explain and understand the posits alternative to standard floating point numeric
   covering the basic cases and the sigmoid special case.
 - Demonstrate how posit arithmetic results in fewer cases of overflow
   and `NaN`.
+
+## Guidelines 
+
+- Use the `ui-design-principles` skill to guide user interface design.

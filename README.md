@@ -1,6 +1,9 @@
 # Posits
 
-Explain and understand the posits alternative to standard floating point numeric representation
+Explain and understand the posits alternative to standard floating
+point numeric representation using the paper [Beating Floating Point
+at its Own Game: Posit Arithmetic](docs/BeatingFloatingPoint.pdf) as
+the primary reference.
 
 ## Goals 
 
